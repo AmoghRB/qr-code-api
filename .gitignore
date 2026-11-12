@@ -1,0 +1,7 @@
+target/
+*.log
+*.png
+.idea/
+.vscode/
+.DS_Store
+.claude/
