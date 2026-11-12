@@ -1,0 +1,7 @@
+#SPDX-License-Identifier: MIT-0
+---
+# Defaults for the qr_app role. The playbook can override any of these.
+app_name: qr-code-api
+app_port: 8080
+app_dir: /opt/qr-code-api
+qr_default_size: 300

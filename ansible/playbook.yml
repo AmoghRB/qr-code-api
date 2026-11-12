@@ -1,0 +1,8 @@
+---
+- name: Configure the QR Code API server
+  hosts: app_servers
+  vars:
+    # Overrides the role default (8080) so it doesn't clash with other apps on the laptop.
+    app_port: 8086
+  roles:
+    - qr_app

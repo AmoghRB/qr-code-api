@@ -1,0 +1,50 @@
+#SPDX-License-Identifier: MIT-0
+---
+- name: Install the Java 17 runtime
+  ansible.builtin.apt:
+    name: openjdk-17-jre-headless
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the application directory
+  ansible.builtin.file:
+    path: "{{ app_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Copy the JAR built by Maven
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../target/{{ app_name }}.jar"
+    dest: "{{ app_dir }}/{{ app_name }}.jar"
+    mode: "0644"
+  notify: Restart qr-code-api
+
+- name: Install the service script
+  ansible.builtin.template:
+    src: qr-code-api.init.j2
+    dest: "/etc/init.d/{{ app_name }}"
+    mode: "0755"
+  notify: Restart qr-code-api
+
+# Run any pending restart now, before checking that the service is up.
+- name: Apply pending restarts
+  ansible.builtin.meta: flush_handlers
+
+- name: Make sure the service is running
+  ansible.builtin.command: "service {{ app_name }} start"
+  register: start_result
+  changed_when: "'Started' in start_result.stdout"
+
+- name: Wait until the app reports healthy
+  ansible.builtin.uri:
+    url: "http://localhost:{{ app_port }}/actuator/health"
+    return_content: true
+  register: health
+  until: health.status == 200
+  retries: 20
+  delay: 3
+
+- name: Show the health check result
+  ansible.builtin.debug:
+    msg: "{{ app_name }} is {{ health.json.status }} on port {{ app_port }}"

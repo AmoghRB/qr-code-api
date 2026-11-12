@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: qr-code-api
+  labels:
+    app: qr-code-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: qr-code-api        # must match the pod template labels below
+  template:
+    metadata:
+      labels:
+        app: qr-code-api
+    spec:
+      containers:
+        - name: qr-code-api
+          image: qr-code-api:1.0.0
+          imagePullPolicy: IfNotPresent   # image is loaded into Minikube, not pulled from a registry
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: qr-code-api-config
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          # Enhancement: readiness probe. While it fails, the pod gets no traffic from the Service.
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 2
+          # Enhancement: liveness probe. If it fails 3 times in a row, Kubernetes restarts the container.
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            failureThreshold: 3

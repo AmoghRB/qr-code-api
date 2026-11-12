@@ -1,0 +1,5 @@
+#SPDX-License-Identifier: MIT-0
+---
+# Runs only when a task that notifies it reports "changed" (new JAR or new service script).
+- name: Restart qr-code-api
+  ansible.builtin.command: "service {{ app_name }} restart"

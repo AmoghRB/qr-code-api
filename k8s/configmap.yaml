@@ -1,0 +1,11 @@
+# Settings kept outside the image. Every pod reads these as environment variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: qr-code-api-config
+  labels:
+    app: qr-code-api
+data:
+  QR_DEFAULT_SIZE: "300"
+  # Turns on POST /admin/break, /admin/pause and /admin/resume for the probe demo.
+  DEMO_ADMIN_ENDPOINTS: "true"

@@ -1,0 +1,7 @@
+# A plain Ubuntu "server" for Ansible to configure. Only Python is installed;
+# Ansible installs Java and the app itself.
+#   docker build -t qr-ansible-host:22.04 -f Dockerfile.host .
+#   docker run -d --name qr-host -p 8086:8086 qr-ansible-host:22.04
+FROM ubuntu:22.04
+RUN apt-get update && apt-get install -y python3 && rm -rf /var/lib/apt/lists/*
+CMD ["sleep", "infinity"]
