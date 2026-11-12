@@ -1,0 +1,36 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# The target host is a container without systemd, so the app runs as a SysV-style service.
+PIDFILE=/var/run/{{ app_name }}.pid
+LOG=/var/log/{{ app_name }}.log
+
+running() {
+    [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
+}
+
+start() {
+    if running; then
+        echo "Already running"
+        return 0
+    fi
+    APP_PORT={{ app_port }} QR_DEFAULT_SIZE={{ qr_default_size }} \
+        nohup java -jar {{ app_dir }}/{{ app_name }}.jar > "$LOG" 2>&1 &
+    echo $! > "$PIDFILE"
+    echo "Started"
+}
+
+stop() {
+    if running; then
+        kill "$(cat "$PIDFILE")"
+        sleep 2
+    fi
+    rm -f "$PIDFILE"
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    restart) stop; start ;;
+    status) if running; then echo "Running"; else echo "Stopped"; exit 3; fi ;;
+    *) echo "Usage: $0 {start|stop|restart|status}"; exit 1 ;;
+esac
