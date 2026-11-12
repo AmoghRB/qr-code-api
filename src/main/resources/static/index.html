@@ -4,31 +4,283 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QR Code API</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23111827'/%3E%3Crect x='3' y='3' width='4' height='4' fill='%23fff'/%3E%3Crect x='9' y='3' width='4' height='4' fill='%23fff'/%3E%3Crect x='3' y='9' width='4' height='4' fill='%23fff'/%3E%3Crect x='10' y='10' width='2' height='2' fill='%23fff'/%3E%3C/svg%3E">
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; color: #222; }
-    input, button { font-size: 16px; padding: 8px; }
-    input[type=text] { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
-    img { display: block; margin: 16px 0; border: 1px solid #ddd; }
-    small { color: #666; }
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #2f5bea;
+      --accent-text: #ffffff;
+      --ok: #15803d;
+      --bad: #b91c1c;
+      --bad-bg: #fef2f2;
+      --code-bg: #f3f4f6;
+      --shadow: 0 1px 2px rgba(17, 24, 39, .06), 0 4px 16px rgba(17, 24, 39, .06);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115;
+        --card: #181b21;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --line: #2a2f38;
+        --accent: #6f8cff;
+        --accent-text: #0f1115;
+        --ok: #4ade80;
+        --bad: #f87171;
+        --bad-bg: #2a1517;
+        --code-bg: #22262e;
+        --shadow: none;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 32px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
+    h1 { font-size: 28px; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); margin: 4px 0 0; }
+    .status {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+      padding: 6px 12px; font-size: 14px; color: var(--muted);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+    .dot.up { background: var(--ok); }
+    .dot.down { background: var(--bad); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+      box-shadow: var(--shadow); padding: 20px; min-width: 0;
+    }
+    h2 { font-size: 18px; margin: 0 0 4px; }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+    code { font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    textarea {
+      width: 100%; min-height: 76px; resize: vertical; padding: 10px 12px;
+      font: inherit; color: var(--text); background: var(--bg);
+      border: 1px solid var(--line); border-radius: 8px;
+    }
+    textarea:focus, input:focus-visible, button:focus-visible, .drop:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .row { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+    .row input[type=range] { flex: 1; accent-color: var(--accent); }
+    .size-val { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 64px; text-align: right; }
+    .count { color: var(--muted); font-size: 13px; text-align: right; margin-top: 4px; }
+    .preview {
+      margin-top: 16px; aspect-ratio: 1; width: 100%; max-width: 300px;
+      display: grid; place-items: center; margin-inline: auto;
+      background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    }
+    .preview img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    button, .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-decoration: none;
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--card); color: var(--text);
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+    button:disabled, .btn[aria-disabled=true] { opacity: .5; cursor: default; pointer-events: none; }
+    .drop {
+      border: 1.5px dashed var(--line); border-radius: 10px; padding: 28px 16px;
+      text-align: center; color: var(--muted); cursor: pointer;
+    }
+    .drop.over { border-color: var(--accent); color: var(--text); }
+    .drop strong { color: var(--text); }
+    .result { margin-top: 16px; }
+    .result .label { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .result .text {
+      background: var(--code-bg); border-radius: 8px; padding: 10px 12px;
+      font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; min-height: 42px;
+    }
+    .error { margin-top: 12px; color: var(--bad); background: var(--bad-bg); border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+    .error:empty { display: none; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 12px; overflow-wrap: anywhere; }
+    footer { margin-top: 24px; color: var(--muted); font-size: 13px; }
+    footer a { color: inherit; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   </style>
 </head>
 <body>
-  <h1>QR Code API</h1>
-  <input type="text" id="text" value="https://www.msrit.edu" aria-label="Text to encode">
-  <label>Size <input type="number" id="size" value="300" min="100" max="1000"></label>
-  <button id="go">Generate</button>
-  <img id="qr" alt="QR code" width="300" height="300">
-  <small id="who"></small>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>QR Code API</h1>
+        <p class="sub">Make a QR code from text, or read the text back from a QR image.</p>
+      </div>
+      <div class="status" id="status" aria-live="polite">
+        <span class="dot" id="health-dot"></span>
+        <span id="status-text">Checking…</span>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card" aria-labelledby="gen-title">
+        <h2 id="gen-title">Generate</h2>
+        <p class="hint"><code>GET /qr?text=…&amp;size=…</code> returns a PNG.</p>
+
+        <label for="text">Text or link</label>
+        <textarea id="text" maxlength="500">https://www.msrit.edu</textarea>
+        <div class="count"><span id="count">0</span> / 500</div>
+
+        <div class="row">
+          <label for="size" style="margin:0">Size</label>
+          <input type="range" id="size" min="100" max="1000" step="50" value="300">
+          <span class="size-val" id="size-val">300 px</span>
+        </div>
+
+        <div class="preview">
+          <img id="qr" alt="Generated QR code">
+        </div>
+        <p class="error" id="gen-error" role="alert"></p>
+
+        <div class="actions">
+          <a class="btn" id="download" download="qr-code.png" aria-disabled="true">Download PNG</a>
+          <button type="button" id="roundtrip" disabled>Decode this code</button>
+        </div>
+        <p class="meta" id="gen-meta"></p>
+      </section>
+
+      <section class="card" aria-labelledby="dec-title">
+        <h2 id="dec-title">Decode</h2>
+        <p class="hint"><code>POST /qr/decode</code> reads the text from an uploaded image.</p>
+
+        <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="drop-help">
+          <strong>Choose a QR image</strong> or drop it here
+          <div id="drop-help" style="font-size:13px;margin-top:4px">PNG or JPG, up to 2 MB</div>
+        </div>
+        <input type="file" id="file" accept="image/*" class="sr-only" aria-label="QR image to decode">
+
+        <div class="result" aria-live="polite">
+          <div class="label">Text found</div>
+          <div class="text" id="decoded">—</div>
+        </div>
+        <p class="error" id="dec-error" role="alert"></p>
+        <p class="meta" id="dec-meta"></p>
+      </section>
+    </div>
+
+    <footer id="footer">Version and pod details load from <code>/version</code>.</footer>
+  </div>
+
   <script>
-    const show = () => {
-      const t = encodeURIComponent(document.getElementById('text').value);
-      const s = document.getElementById('size').value;
-      document.getElementById('qr').src = `/qr?text=${t}&size=${s}`;
-      fetch('/version').then(r => r.json())
-        .then(v => document.getElementById('who').textContent = `Served by ${v.host} (v${v.version})`);
-    };
-    document.getElementById('go').addEventListener('click', show);
-    show();
+    const $ = (id) => document.getElementById(id);
+    const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    let currentBlob = null;
+    let objectUrl = null;
+    let timer = null;
+
+    async function whoAnswered() {
+      try {
+        const v = await (await fetch('/version')).json();
+        return v;
+      } catch { return null; }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/actuator/health');
+        const h = await res.json();
+        $('health-dot').className = 'dot ' + (h.status === 'UP' ? 'up' : 'down');
+        const v = await whoAnswered();
+        $('status-text').textContent = v ? `${h.status} · ${v.host}` : h.status;
+        if (v) {
+          $('footer').textContent = `qr-code-api v${v.version} · built ${new Date(v.built).toLocaleString()} · page served by ${v.host}`;
+        }
+      } catch {
+        $('health-dot').className = 'dot down';
+        $('status-text').textContent = 'Not reachable';
+      }
+    }
+
+    async function generate() {
+      const text = $('text').value;
+      const size = $('size').value;
+      $('gen-error').textContent = '';
+      $('count').textContent = text.length;
+      if (!text.trim()) {
+        $('gen-error').textContent = 'Type some text first.';
+        setReady(false);
+        return;
+      }
+      const started = performance.now();
+      try {
+        const res = await fetch(`/qr?text=${encodeURIComponent(text)}&size=${size}`);
+        if (!res.ok) {
+          const body = await res.json().catch(() => ({}));
+          $('gen-error').textContent = sentence(body.error || `Request failed (HTTP ${res.status})`);
+          setReady(false);
+          return;
+        }
+        currentBlob = await res.blob();
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        objectUrl = URL.createObjectURL(currentBlob);
+        $('qr').src = objectUrl;
+        $('download').href = objectUrl;
+        setReady(true);
+        const ms = Math.round(performance.now() - started);
+        $('gen-meta').textContent = `${size} × ${size} px · ${(currentBlob.size / 1024).toFixed(1)} KB · ${ms} ms`;
+        refreshStatus();   // with several pods, the pod name in the badge can change between requests
+      } catch {
+        $('gen-error').textContent = 'Could not reach the API.';
+        setReady(false);
+      }
+    }
+
+    function setReady(ok) {
+      $('download').setAttribute('aria-disabled', String(!ok));
+      $('roundtrip').disabled = !ok;
+      if (!ok) { $('qr').removeAttribute('src'); $('gen-meta').textContent = ''; }
+    }
+
+    async function decode(file, label) {
+      $('dec-error').textContent = '';
+      $('decoded').textContent = 'Reading…';
+      $('dec-meta').textContent = '';
+      const form = new FormData();
+      form.append('file', file, label);
+      try {
+        const res = await fetch('/qr/decode', { method: 'POST', body: form });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          $('decoded').textContent = '—';
+          $('dec-error').textContent = sentence(body.error || `Request failed (HTTP ${res.status})`);
+          return;
+        }
+        $('decoded').textContent = body.text;
+        $('dec-meta').textContent = `From ${label}`;
+      } catch {
+        $('decoded').textContent = '—';
+        $('dec-error').textContent = 'Could not reach the API.';
+      }
+    }
+
+    $('text').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(generate, 300); });
+    $('size').addEventListener('input', () => {
+      $('size-val').textContent = `${$('size').value} px`;
+      clearTimeout(timer); timer = setTimeout(generate, 200);
+    });
+    $('roundtrip').addEventListener('click', () => currentBlob && decode(currentBlob, 'the generated code'));
+
+    const drop = $('drop');
+    drop.addEventListener('click', () => $('file').click());
+    drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+    $('file').addEventListener('change', () => { const f = $('file').files[0]; if (f) decode(f, f.name); $('file').value = ''; });
+    ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', (e) => { const f = e.dataTransfer.files[0]; if (f) decode(f, f.name); });
+
+    refreshStatus();
+    generate();
   </script>
 </body>
 </html>
