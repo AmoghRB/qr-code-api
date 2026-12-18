@@ -5,6 +5,16 @@ DevOps self-learning activity (24CIAEC59), RIT Bangalore.
 A small Spring Boot REST API that makes QR codes and reads them back. It is taken
 through Git, Maven, Jenkins, Ansible, Docker and Kubernetes.
 
+## Screenshots
+
+| Web page (running on Kubernetes) | Jenkins pipeline |
+|---|---|
+| ![QR Code API web page](docs/screenshots/k8s_app_browser.png) | ![Jenkins stage view](docs/screenshots/jenkins_job_stage_view.png) |
+
+| Ansible sets up the server | Liveness probe restarts a broken pod |
+|---|---|
+| ![Ansible playbook run](docs/screenshots/term_04_ansible_first_run.png) | ![Kubernetes liveness probe](docs/screenshots/term_11_k8s_liveness_probe.png) |
+
 ## Endpoints
 
 | Method | Path | What it does |
